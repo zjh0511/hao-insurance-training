@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070e21">
+  <meta name="description" content="豪老師 Hao+ 保險證照模擬測驗，提供人身保險、外幣與投資型證照的原題練習。">
+  <title>證照模擬測驗｜豪老師 Hao+</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="exam.css">
+  <script src="exam-data.js" defer></script>
+  <script src="exam.js" defer></script>
+</head>
+<body class="exam-page">
+  <a class="skip-link" href="#main">跳至主要內容</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="豪老師 Hao+ 保險業務訓練平台首頁">
+        <span class="brand-mark" aria-hidden="true"><i></i></span>
+        <span class="brand-name">豪老師 Hao<span class="brand-plus">+</span></span>
+        <span class="brand-description">保險業務訓練平台</span>
+      </a>
+      <nav aria-label="主要導覽">
+        <a href="../index.html#certifications">返回考照輔導</a>
+        <a href="https://line.me/R/ti/p/@143vvmgn" target="_blank" rel="noopener">LINE 考題提問</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="exam-shell" id="main">
+    <header class="exam-intro">
+      <h1>證照模擬測驗</h1>
+      <nav class="subject-tabs" aria-label="切換證照">
+        <a href="?subject=ats" data-subject="ats">人身保險</a>
+        <a href="?subject=fpt" data-subject="fpt">外幣</a>
+        <a href="?subject=inv" data-subject="inv">投資型</a>
+      </nav>
+    </header>
+    <div id="exam-view"><p role="status">正在載入題庫…</p></div>
+    <noscript><p>請啟用 JavaScript 後進行模擬測驗。</p></noscript>
+    <p id="storage-warning" class="notice" role="status" hidden></p>
+  </main>
+
+  <dialog id="exam-dialog" aria-labelledby="dialog-title">
+    <form method="dialog">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-message"></p>
+      <div class="actions exam-actions">
+        <button class="button button-outline" value="cancel" autofocus>繼續作答</button>
+        <button class="button button-primary" id="dialog-confirm" value="confirm"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
