@@ -11,6 +11,29 @@ const ExamData = (() => {
     return [single(`${bank}_rand`, '隨機模擬測驗', minutes, draw(bank, size)), ...papers]
   }
 
+  const common116StartsAt = Date.parse('2027-01-01T00:00:00+08:00')
+  const common113 = {
+    id: 'common_rand',
+    title: '113 年版模擬測驗',
+    availability: '適用至 115 年 12 月 31 日',
+    minutes: 60,
+    sources: [draw('finance', 50), draw('ethics', 50)]
+  }
+  const common116 = {
+    id: 'common_rand_116',
+    title: '116 年版模擬測驗',
+    availability: '116 年 1 月 1 日起適用',
+    minutes: 60,
+    sources: [draw('finance116', 50), draw('ethics116', 50)]
+  }
+  const commonGroup = {
+    title: '金融市場常識與職業道德',
+    description: '請依應試日期選擇題庫版本。兩個版本皆為金融市場常識、職業道德各 50 題。',
+    get modes() {
+      return Date.now() < common116StartsAt ? [common113, common116] : [common116, common113]
+    }
+  }
+
   const chapters = [
     ['投資型保險概論', [1, 51, 101, 151, 197]],
     ['投資型保險商品種類與特色', [197, 236, 272]],
@@ -40,21 +63,32 @@ const ExamData = (() => {
     ats: {
       title: '人身保險證照',
       description: '練習保險法規、保險實務，以及金融市場常識與職業道德。',
-      script: 'ats/questions_data.js',
-      readBanks: () => Object.fromEntries(Object.entries(window.HAO_ATS_BANKS)
-        .map(([name, questions]) => [name.replace('Questions', ''), questions])),
+      scripts: ['ats/questions_data.js', 'ats/finance-116.js', 'ats/ethics-116.js'],
+      readBanks: () => ({
+        law: window.HAO_ATS_BANKS.lawQuestions,
+        practice: window.HAO_ATS_BANKS.practiceQuestions,
+        finance: window.HAO_ATS_BANKS.financeQuestions,
+        ethics: window.HAO_ATS_BANKS.ethicsQuestions,
+        finance116: window.HAO_ATS_FINANCE_116,
+        ethics116: window.HAO_ATS_ETHICS_116
+      }),
+      activeBankNames: () => ['law', 'practice', ...commonGroup.modes[0].sources.map(source => source.bank)],
+      questionBankLabels: {
+        finance: '113 年版｜金融市場常識', ethics: '113 年版｜職業道德',
+        finance116: '116 年版｜金融市場常識', ethics116: '116 年版｜職業道德'
+      },
       groups: [
         { title: '保險法規', modes: atsModes('law', 100, 80) },
         { title: '保險實務', modes: atsModes('practice', 50, 60) },
-        {
-          title: '金融市場常識與職業道德',
-          modes: [{ id: 'common_rand', title: '隨機模擬測驗', minutes: 60, sources: [draw('finance', 50), draw('ethics', 50)] }]
-        }
+        commonGroup
       ],
       files: [
+        ['金融市場常識題庫（116 年）', 'ats/題庫/金融市場常識-116.pdf'],
+        ['職業道德題庫（116 年）', 'ats/題庫/職業道德-116.pdf'],
         ['金融市場常識題庫（113 年）', 'ats/題庫/金融市場常識-113.pdf'],
         ['職業道德題庫（113 年）', 'ats/題庫/職業道德-113.pdf']
-      ]
+      ],
+      questionSource: 'https://webline.sfi.org.tw/T/ethics/download.asp'
     },
     fpt: {
       title: '外幣證照',

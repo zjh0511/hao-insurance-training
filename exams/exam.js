@@ -106,6 +106,7 @@ function modeCard(mode, group) {
     element('strong', '', mode.title),
     element('span', '', `${total} 題 ・ ${mode.minutes} 分鐘`)
   )
+  if (mode.availability) card.append(element('span', '', mode.availability))
   card.addEventListener('click', () => start(mode, modeTitle(mode, group)))
   return card
 }
@@ -114,7 +115,9 @@ function modeGroup(group) {
   const section = element('section', 'mode-group')
   const cards = element('div', 'mode-grid')
   cards.append(...group.modes.map(mode => modeCard(mode, group.title)))
-  section.append(element('h3', '', group.title), cards)
+  section.append(element('h3', '', group.title))
+  if (group.description) section.append(element('p', 'muted', group.description))
+  section.append(cards)
   return section
 }
 
@@ -137,6 +140,7 @@ function paperList() {
     const section = element('section', 'mode-group')
     const links = element('div', 'actions exam-actions')
     links.append(...config.files.map(([name, filename]) => link(name, filename, true)))
+    if (config.questionSource) links.append(link('證基會題庫下載與修訂公告', config.questionSource, true))
     section.append(element('h3', '', '題庫 PDF'), links)
     panel.append(section)
   }
@@ -150,7 +154,8 @@ function renderHome(tab = homeTab, moveFocus = true) {
   const title = element('h2', '', config.title)
   const copy = element('div')
   copy.append(title, element('p', 'muted', config.description))
-  const total = Object.values(config.readBanks()).reduce((sum, questions) => sum + questions.length, 0)
+  const bankNames = config.activeBankNames?.() ?? Object.keys(config.readBanks())
+  const total = bankNames.reduce((sum, name) => sum + banks[name].length, 0)
   intro.append(copy, element('p', 'bank-total', `題庫 ${total.toLocaleString('zh-TW')} 題`))
 
   const tabs = element('div', 'workspace-tabs')
@@ -206,7 +211,11 @@ function pagination(page, pages, change) {
 function showWrongQuestions(container, questions, page) {
   const title = element('h4', '', '錯題本')
   const rows = questions.slice(page * resultPageSize, (page + 1) * resultPageSize)
-  container.replaceChildren(title, ...rows.map(question => questionDetails(question, question.question)))
+  container.replaceChildren(title, ...rows.map(question => {
+    const bankLabel = config.questionBankLabels?.[question.key.split(':')[0]]
+    const label = bankLabel ? `${bankLabel}・${question.question}` : question.question
+    return questionDetails(question, label)
+  }))
   const pages = Math.ceil(questions.length / resultPageSize)
   if (pages > 1) container.append(pagination(page, pages, next => {
     showWrongQuestions(container, questions, next)
@@ -553,10 +562,18 @@ window.addEventListener('beforeunload', event => {
 
 document.title = `${config.title}模擬測驗｜豪老師 Hao+`
 document.querySelector(`[data-subject="${subject}"]`).setAttribute('aria-current', 'page')
-const bankScript = document.createElement('script')
-bankScript.src = config.script
-bankScript.addEventListener('load', () => {
-  try {
+function loadBankScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script')
+    script.src = src
+    script.addEventListener('load', resolve)
+    script.addEventListener('error', reject)
+    document.head.append(script)
+  })
+}
+
+Promise.all((config.scripts ?? [config.script]).map(loadBankScript))
+  .then(() => {
     banks = normalizeBanks(config.readBanks(), subject)
     questionIndex = new Map(Object.values(banks).flat().map(question => [question.key, question]))
     memory = readMemory()
@@ -565,13 +582,11 @@ bankScript.addEventListener('load', () => {
     const oldWrong = readStorage(`${previousPrefix}_ERROR_NOTEBOOK_V1`, [])
     legacyWrong = Array.isArray(oldWrong) ? oldWrong.map(id => `all:${id}`) : []
     renderHome('papers', null)
-  } catch (error) {
+  })
+  .catch(error => {
     console.error(error)
     renderLoadError()
-  }
-})
-bankScript.addEventListener('error', renderLoadError)
-document.head.append(bankScript)
+  })
 
 function renderLoadError() {
   view.replaceChildren(element('p', 'notice', '題庫載入失敗。請重新整理頁面後再試。'),
